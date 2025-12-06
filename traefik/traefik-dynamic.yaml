@@ -1,0 +1,49 @@
+tls:
+  certificates:
+    - certFile: /certs/localhost.pem
+      keyFile: /certs/localhost-key.pem
+
+http:
+  routers:
+    wordpress:
+      rule: "Host(`wordpress.localhost`)"
+      entryPoints:
+        - websecure
+      service: wordpress-service
+      tls: {}
+      middlewares:
+        - compress-middleware
+
+    dashboard:
+      rule: "Host(`traefik.localhost`)"
+      entryPoints:
+        - websecure
+      service: api@internal
+      tls: {}
+
+    http-catchall:
+      rule: "HostRegexp(`{host:.+}`)"
+      entryPoints:
+        - web
+      middlewares:
+        - redirect-to-https
+      service: noop-service
+
+  services:
+    wordpress-service:
+      loadBalancer:
+        servers:
+          - url: "http://wordpress:8080"
+
+    noop-service:
+      loadBalancer:
+        servers:
+          - url: "http://localhost:80"
+
+  middlewares:
+    compress-middleware:
+      compress: {}
+
+    redirect-to-https:
+      redirectScheme:
+        scheme: https
